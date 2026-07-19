@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChessMaster Pro — Tournament Platform</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap');
+
+  :root {
+    --ivory: #F5F0E8;
+    --obsidian: #0D0D0D;
+    --deep: #111318;
+    --board-dark: #1A1F2E;
+    --board-mid: #1E2435;
+    --gold: #C9A84C;
+    --gold-light: #E8C97A;
+    --silver: #9BA8B4;
+    --accent-red: #C0392B;
+    --win: #2ECC71;
+    --lose: #E74C3C;
+    --draw: #F39C12;
+    --border: rgba(201,168,76,0.18);
+    --text-muted: #6B7280;
+    --card-bg: rgba(255,255,255,0.03);
+    --radius: 4px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--deep);
+    color: var(--ivory);
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ─── NAV ─── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(13,13,13,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 40px; height: 60px;
+  }
+  .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px; font-weight: 900;
+    color: var(--gold);
+    letter-spacing: 0.03em;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .logo-icon { font-size: 22px; }
+  .nav-links { display: flex; gap: 4px; }
+  .nav-btn {
+    background: none; border: none; color: var(--silver);
+    font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 500;
+    padding: 6px 14px; border-radius: var(--radius); cursor: pointer;
+    transition: all 0.15s;
+    text-transform: uppercase; letter-spacing: 0.08em;
+  }
+  .nav-btn:hover, .nav-btn.active { color: var(--gold); background: rgba(201,168,76,0.08); }
+  .nav-right { display: flex; gap: 8px; align-items: center; }
+  .btn-primary {
+    background: var(--gold); color: var(--obsidian);
+    border: none; padding: 8px 20px; border-radius: var(--radius);
+    font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s; text-transform: uppercase; letter-spacing: 0.06em;
+  }
+  .btn-primary:hover { background: var(--gold-light); transform: translateY(-1px); }
+  .btn-outline {
+    background: none; color: var(--gold); border: 1px solid var(--border);
+    padding: 8px 20px; border-radius: var(--radius);
+    font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 500;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .btn-outline:hover { border-color: var(--gold); background: rgba(201,168,76,0.06); }
+
+  /* ─── PAGES ─── */
+  .page { display: none; padding-top: 60px; min-height: 100vh; }
+  .page.active { display: block; }
+
+  /* ─── HERO ─── */
+  .hero {
+    min-height: calc(100vh - 60px);
+    display: flex; flex-direction: column; justify-content: center;
+    position: relative; overflow: hidden;
+    padding: 80px 40px;
+  }
+  .hero-board {
+    position: absolute; right: -60px; top: 50%; transform: translateY(-50%);
+    width: 520px; height: 520px; opacity: 0.06;
+    display: grid; grid-template-columns: repeat(8,1fr); grid-template-rows: repeat(8,1fr);
+    pointer-events: none;
+  }
+  .board-sq { }
+  .board-sq.light { background: var(--ivory); }
+  .board-sq.dark { background: var(--board-dark); }
+  .hero-eyebrow {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    color: var(--gold); letter-spacing: 0.2em; text-transform: uppercase;
+    margin-bottom: 24px;
+  }
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(48px,8vw,88px); font-weight: 900;
+    line-height: 0.95; color: var(--ivory); max-width: 720px;
+    margin-bottom: 24px;
+  }
+  .hero h1 span { color: var(--gold); }
+  .hero-sub {
+    font-size: 17px; color: var(--silver); max-width: 480px;
+    font-weight: 300; margin-bottom: 40px; line-height: 1.7;
+  }
+  .hero-ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn-large {
+    padding: 14px 32px; font-size: 15px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.08em;
+    border-radius: var(--radius); cursor: pointer; border: none;
+    transition: all 0.15s;
+  }
+  .btn-large.primary { background: var(--gold); color: var(--obsidian); }
+  .btn-large.primary:hover { background: var(--gold-light); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(201,168,76,0.25); }
+  .btn-large.secondary { background: none; color: var(--ivory); border: 1px solid rgba(245,240,232,0.2); }
+  .btn-large.secondary:hover { border-color: var(--gold); color: var(--gold); }
+
+  .stats-bar {
+    display: flex; gap: 48px; margin-top: 80px;
+    border-top: 1px solid var(--border); padding-top: 40px;
+  }
+  .stat-item {}
+  .stat-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 36px; font-weight: 600; color: var(--gold);
+    line-height: 1;
+  }
+  .stat-label {
+    font-size: 12px; color: var(--text-muted); text-transform: uppercase;
+    letter-spacing: 0.12em; margin-top: 6px;
+  }
+
+  /* ─── SECTION SHELLS ─── */
+  .section { padding: 64px 40px; max-width: 1200px; margin: 0 auto; }
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 36px; font-weight: 700; color: var(--ivory);
+    margin-bottom: 8px;
+  }
+  .section-sub { color: var(--text-muted); font-size: 14px; margin-bottom: 40px; }
+  .divider { width: 40px; height: 2px; background: var(--gold); margin: 16px 0 40px; }
+
+  /* ─── TOURNAMENT CARDS ─── */
+  .tournament-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px;
+  }
+  .t-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 28px; cursor: pointer;
+    transition: all 0.2s; position: relative; overflow: hidden;
+  }
+  .t-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: var(--gold); transform: scaleX(0); transition: transform 0.2s;
+  }
+  .t-card:hover { border-color: rgba(201,168,76,0.4); background: rgba(201,168,76,0.04); }
+  .t-card:hover::before { transform: scaleX(1); }
+  .t-badge {
+    display: inline-block; font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; font-weight: 600; letter-spacing: 0.15em;
+    padding: 3px 10px; border-radius: 2px; margin-bottom: 16px;
+    text-transform: uppercase;
+  }
+  .badge-open { background: rgba(46,204,113,0.12); color: var(--win); border: 1px solid rgba(46,204,113,0.2); }
+  .badge-live { background: rgba(192,57,43,0.12); color: #E74C3C; border: 1px solid rgba(231,76,60,0.2); }
+  .badge-live::before { content: '● '; animation: pulse 1s infinite; }
+  .badge-upcoming { background: rgba(201,168,76,0.1); color: var(--gold); border: 1px solid var(--border); }
+  .badge-closed { background: rgba(107,114,128,0.1); color: var(--text-muted); border: 1px solid rgba(107,114,128,0.2); }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  .t-card h3 {
+    font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 700;
+    color: var(--ivory); margin-bottom: 8px; line-height: 1.2;
+  }
+  .t-card p { color: var(--text-muted); font-size: 13px; margin-bottom: 20px; }
+  .t-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .t-meta-item label {
+    display: block; font-size: 10px; text-transform: uppercase;
+    letter-spacing: 0.12em; color: var(--text-muted); margin-bottom: 2px;
+  }
+  .t-meta-item span {
+    font-family: 'JetBrains Mono', monospace; font-size: 14px; color: var(--ivory);
+  }
+  .t-meta-item span.gold { color: var(--gold); }
+  .t-card-footer {
+    margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .progress-bar { flex: 1; height: 3px; background: rgba(255,255,255,0.08); border-radius: 2px; margin-right: 12px; }
+  .progress-fill { height: 100%; background: var(--gold); border-radius: 2px; transition: width 0.4s; }
+  .t-card-footer span { font-size: 11px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
+
+  /* ─── LEADERBOARD ─── */
+  .lb-filters { display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; }
+  .filter-btn {
+    background: none; border: 1px solid var(--border); color: var(--silver);
+    padding: 6px 16px; border-radius: var(--radius); cursor: pointer;
+    font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.08em;
+    transition: all 0.15s;
+  }
+  .filter-btn.active, .filter-btn:hover { border-color: var(--gold); color: var(--gold); background: rgba(201,168,76,0.06); }
+  .lb-table { width: 100%; border-collapse: collapse; }
+  .lb-table thead th {
+    text-align: left; font-size: 10px; text-transform: uppercase;
+    letter-spacing: 0.15em; color: var(--text-muted); font-weight: 500;
+    padding: 8px 16px; border-bottom: 1px solid var(--border);
+  }
+  .lb-table tbody tr {
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+    transition: background 0.15s; cursor: pointer;
+  }
+  .lb-table tbody tr:hover { background: rgba(201,168,76,0.04); }
+  .lb-table td {
+    padding: 14px 16px; font-size: 13px; color: var(--ivory);
+  }
+  .rank {
+    font-family: 'JetBrains Mono', monospace; font-size: 14px;
+    font-weight: 600; color: var(--text-muted); width: 48px;
+  }
+  .rank-1 { color: var(--gold); }
+  .rank-2 { color: var(--silver); }
+  .rank-3 { color: #CD7F32; }
+  .player-cell { display: flex; align-items: center; gap: 12px; }
+  .avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--board-mid); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 600; color: var(--gold);
+    flex-shrink: 0; font-family: 'Playfair Display', serif;
+  }
+  .player-name { font-weight: 500; }
+  .player-title { font-size: 11px; color: var(--text-muted); }
+  .rating-cell {
+    font-family: 'JetBrains Mono', monospace; color: var(--gold); font-size: 15px;
+  }
+  .score-cell { font-family: 'JetBrains Mono', monospace; }
+  .result-dots { display: flex; gap: 3px; }
+  .rd {
+    width: 8px; height: 8px; border-radius: 50%;
+  }
+  .rd-w { background: var(--win); }
+  .rd-d { background: var(--draw); }
+  .rd-l { background: var(--lose); }
+  .rd-p { background: var(--board-mid); border: 1px solid var(--border); }
+  .pos-change {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    padding: 2px 6px; border-radius: 2px;
+  }
+  .pos-up { color: var(--win); background: rgba(46,204,113,0.08); }
+  .pos-down { color: var(--lose); background: rgba(231,76,60,0.08); }
+  .pos-same { color: var(--text-muted); }
+
+  /* ─── STANDINGS ─── */
+  .standings-wrap { display: grid; grid-template-columns: 1fr 360px; gap: 24px; }
+  .pairings-list { display: flex; flex-direction: column; gap: 8px; }
+  .pairing-card {
+    background: var(--card-bg); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px 20px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .pairing-board { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text-muted); width: 32px; }
+  .pairing-players { flex: 1; display: flex; align-items: center; gap: 12px; }
+  .p-name { flex: 1; text-align: right; font-size: 14px; font-weight: 500; }
+  .p-name.left { text-align: right; }
+  .p-name.right { text-align: left; }
+  .p-vs { font-family: 'JetBrains Mono', monospace; color: var(--text-muted); font-size: 12px; }
+  .p-result {
+    font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 600;
+    color: var(--gold); min-width: 60px; text-align: center;
+  }
+  .round-selector { display: flex; gap: 6px; margin-bottom: 24px; flex-wrap: wrap; }
+  .round-btn {
+    width: 36px; height: 36px; border-radius: var(--radius);
+    background: none; border: 1px solid var(--border); color: var(--silver);
+    font-family: 'JetBrains Mono', monospace; font-size: 13px;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .round-btn.active { background: var(--gold); color: var(--obsidian); border-color: var(--gold); }
+  .round-btn:hover:not(.active) { border-color: var(--gold); color: var(--gold); }
+  .sidebar-card {
+    background: var(--card-bg); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 24px; margin-bottom: 16px;
+  }
+  .sidebar-title {
+    font-family: 'Playfair Display', serif; font-size: 16px;
+    color: var(--ivory); margin-bottom: 16px;
+    border-bottom: 1px solid var(--border); padding-bottom: 12px;
+  }
+  .cross-table { width: 100%; border-collapse: collapse; }
+  .cross-table th, .cross-table td {
+    padding: 6px 8px; text-align: center; font-size: 12px;
+    font-family: 'JetBrains Mono', monospace; border: 1px solid var(--border);
+  }
+  .cross-table th { color: var(--text-muted); font-size: 11px; }
+  .cross-table .self { background: rgba(255,255,255,0.03); color: var(--text-muted); }
+  .cross-table .win { color: var(--win); }
+  .cross-table .loss { color: var(--lose); }
+  .cross-table .draw { color: var(--draw); }
+
+  /* ─── REGISTRATION FORM ─── */
+  .reg-grid { display: grid; grid-template-columns: 1fr 380px; gap: 40px; }
+  .form-group { margin-bottom: 20px; }
+  .form-label {
+    display: block; font-size: 11px; text-transform: uppercase;
+    letter-spacing: 0.12em; color: var(--text-muted); margin-bottom: 8px;
+  }
+  .form-input {
+    width: 100%; background: var(--card-bg); border: 1px solid var(--border);
+    color: var(--ivory); padding: 12px 16px; border-radius: var(--radius);
+    font-family: 'Inter', sans-serif; font-size: 14px; outline: none;
+    transition: border-color 0.15s;
+  }
+  .form-input:focus { border-color: var(--gold); }
+  .form-input option { background: var(--deep); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .fee-card {
+    background: var(--card-bg); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 28px;
+    position: sticky; top: 80px;
+  }
+  .fee-title { font-family: 'Playfair Display', serif; font-size: 22px; color: var(--ivory); margin-bottom: 20px; }
+  .fee-line {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+    font-size: 14px;
+  }
+  .fee-line:last-of-type { border-bottom: none; }
+  .fee-line .amount {
+    font-family: 'JetBrains Mono', monospace; color: var(--gold); font-weight: 600;
+  }
+  .fee-total {
+    border-top: 1px solid var(--border); margin-top: 16px; padding-top: 16px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .fee-total span:first-child { font-weight: 600; font-size: 16px; }
+  .fee-total .total-amt {
+    font-family: 'JetBrains Mono', monospace; font-size: 28px; font-weight: 600;
+    color: var(--gold);
+  }
+  .payment-methods { display: flex; gap: 8px; margin: 20px 0; }
+  .pm-btn {
+    flex: 1; background: none; border: 1px solid var(--border);
+    color: var(--silver); padding: 10px; border-radius: var(--radius);
+    cursor: pointer; font-size: 13px; transition: all 0.15s; text-align: center;
+  }
+  .pm-btn.selected, .pm-btn:hover { border-color: var(--gold); color: var(--gold); background: rgba(201,168,76,0.06); }
+  .form-check { display: flex; align-items: flex-start; gap: 10px; margin: 16px 0; }
+  .form-check input { margin-top: 2px; accent-color: var(--gold); }
+  .form-check label { font-size: 13px; color: var(--silver); line-height: 1.5; }
+  .submit-btn {
+    width: 100%; background: var(--gold); color: var(--obsidian);
+    border: none; padding: 14px; border-radius: var(--radius);
+    font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 700;
+    cursor: pointer; text-transform: uppercase; letter-spacing: 0.08em;
+    transition: all 0.15s; margin-top: 8px;
+  }
+  .submit-btn:hover { background: var(--gold-light); transform: translateY(-1px); }
+  .success-msg {
+    display: none; text-align: center; padding: 40px;
+    background: var(--card-bg); border: 1px solid rgba(46,204,113,0.3);
+    border-radius: var(--radius); margin-top: 20px;
+  }
+  .success-msg.show { display: block; }
+  .success-msg .check { font-size: 48px; margin-bottom: 16px; }
+  .success-msg h3 { font-family: 'Playfair Display', serif; font-size: 24px; color: var(--win); margin-bottom: 8px; }
+  .success-msg p { color: var(--silver); }
+
+  /* ─── PLAYER PROFILE ─── */
+  .profile-header {
+    background: var(--card-bg); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 40px;
+    display: flex; align-items: center; gap: 32px; margin-bottom: 24px;
+  }
+  .profile-avatar {
+    width: 96px; height: 96px; border-radius: 50%;
+    background: var(--board-mid); border: 2px solid var(--gold);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Playfair Display', serif; font-size: 40px;
+    color: var(--gold); flex-shrink: 0;
+  }
+  .profile-info h2 {
+    font-family: 'Playfair Display', serif; font-size: 32px;
+    color: var(--ivory); margin-bottom: 4px;
+  }
+  .profile-info .title-badge {
+    display: inline-block; background: rgba(201,168,76,0.12);
+    color: var(--gold); border: 1px solid var(--border);
+    font-size: 11px; font-weight: 600; letter-spacing: 0.12em;
+    padding: 3px 10px; border-radius: 2px; text-transform: uppercase; margin-bottom: 16px;
+  }
+  .profile-stats { display: flex; gap: 32px; flex-wrap: wrap; }
+  .p-stat label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); }
+  .p-stat span { display: block; font-family: 'JetBrains Mono', monospace; font-size: 22px; color: var(--gold); font-weight: 600; }
+  .rating-history {
+    background: var(--card-bg); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 28px; margin-bottom: 24px;
+  }
+  .chart-area { height: 120px; position: relative; margin-top: 16px; }
+  canvas#ratingChart { width: 100% !important; }
+  .history-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  /* ─── MODAL ─── */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,0.8); backdrop-filter: blur(4px);
+    align-items: center; justify-content: center;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: var(--board-mid); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 40px; max-width: 500px; width: 90%;
+    position: relative;
+  }
+  .modal-close {
+    position: absolute; top: 16px; right: 16px;
+    background: none; border: none; color: var(--silver);
+    font-size: 20px; cursor: pointer;
+  }
+  .modal-close:hover { color: var(--ivory); }
+  .modal h3 { font-family: 'Playfair Display', serif; font-size: 24px; margin-bottom: 20px; }
+
+  /* ─── NOTIFY ─── */
+  .notify {
+    position: fixed; bottom: 24px; right: 24px; z-index: 999;
+    background: var(--gold); color: var(--obsidian);
+    padding: 12px 24px; border-radius: var(--radius);
+    font-weight: 600; font-size: 13px;
+    transform: translateY(80px); opacity: 0;
+    transition: all 0.3s;
+  }
+  .notify.show { transform: translateY(0); opacity: 1; }
+
+  /* ─── MISC ─── */
+  .empty-state {
+    text-align: center; padding: 80px 20px; color: var(--text-muted);
+  }
+  .empty-state .icon { font-size: 48px; margin-bottom: 16px; }
+  .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 32px; }
+  .tab {
+    background: none; border: none; border-bottom: 2px solid transparent;
+    color: var(--text-muted); font-family: 'Inter', sans-serif; font-size: 13px;
+    font-weight: 500; padding: 12px 20px; cursor: pointer;
+    text-transform: uppercase; letter-spacing: 0.08em;
+    margin-bottom: -1px; transition: all 0.15s;
+  }
+  .tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+  .tab:hover { color: var(--ivory); }
+
+  .search-bar {
+    display: flex; gap: 12px; margin-bottom: 24px;
+  }
+  .search-input {
+    flex: 1; background: var(--card-bg); border: 1px solid var(--border);
+    color: var(--ivory); padding: 10px 16px; border-radius: var(--radius);
+    font-family: 'Inter', sans-serif; font-size: 14px; outline: none;
+  }
+  .search-input:focus { border-color: var(--gold); }
+  .search-input::placeholder { color: var(--text-muted); }
+
+  .prize-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 32px; }
+  .prize-card {
+    background: var(--card-bg); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 24px; text-align: center;
+  }
+  .prize-medal { font-size: 32px; margin-bottom: 8px; }
+  .prize-place { font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); margin-bottom: 4px; }
+  .prize-amount { font-family: 'JetBrains Mono', monospace; font-size: 24px; color: var(--gold); font-weight: 600; }
+
+  @media (max-width: 768px) {
+    nav { padding: 0 16px; }
+    .nav-links { display: none; }
+    .section { padding: 40px 16px; }
+    .hero { padding: 40px 16px; }
+    .hero h1 { font-size: 42px; }
+    .standings-wrap, .reg-grid, .history-grid { grid-template-columns: 1fr; }
+    .stats-bar { gap: 24px; flex-wrap: wrap; }
+    .prize-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo"><span class="logo-icon">♛</span> ChessMaster Pro</div>
+  <div class="nav-links">
+    <button class="nav-btn active" onclick="showPage('home')">Home</button>
+    <button class="nav-btn" onclick="showPage('tournaments')">Tournaments</button>
+    <button class="nav-btn" onclick="showPage('standings')">Standings</button>
+    <button class="nav-btn" onclick="showPage('leaderboard')">Leaderboard</button>
+    <button class="nav-btn" onclick="showPage('players')">Players</button>
+  </div>
+  <div class="nav-right">
+    <button class="btn-outline" onclick="showModal('loginModal')">Sign In</button>
+    <button class="btn-primary" onclick="showPage('register')">Register</button>
+  </div>
+</nav>
+
+<!-- HOME PAGE -->
+<div id="home" class="page active">
+  <div class="hero">
+    <div class="hero-board" id="heroBoard"></div>
+    <div class="hero-eyebrow">♟ The Competitive Chess Platform</div>
+    <h1>Play. Compete.<br><span>Conquer.</span></h1>
+    <p class="hero-sub">Host and manage professional chess tournaments with live standings, ELO tracking, automated pairings, and prize distribution.</p>
+    <div class="hero-ctas">
+      <button class="btn-large primary" onclick="showPage('register')">Register for a Tournament</button>
+      <button class="btn-large secondary" onclick="showPage('tournaments')">Browse Events</button>
+    </div>
+    <div class="stats-bar">
+      <div class="stat-item">
+        <div class="stat-num" id="counter1">0</div>
+        <div class="stat-label">Active Players</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num" id="counter2">0</div>
+        <div class="stat-label">Tournaments Hosted</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num" id="counter3">$0</div>
+        <div class="stat-label">Prize Pool</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num" id="counter4">0</div>
+        <div class="stat-label">Countries</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOURNAMENTS PAGE -->
+<div id="tournaments" class="page">
+  <div class="section">
+    <div class="section-title">Tournaments</div>
+    <div class="divider"></div>
+    <div class="tabs">
+      <button class="tab active" onclick="filterTournaments('all',this)">All Events</button>
+      <button class="tab" onclick="filterTournaments('live',this)">🔴 Live</button>
+      <button class="tab" onclick="filterTournaments('open',this)">Open</button>
+      <button class="tab" onclick="filterTournaments('upcoming',this)">Upcoming</button>
+      <button class="tab" onclick="filterTournaments('closed',this)">Completed</button>
+    </div>
+    <div class="tournament-grid" id="tournamentGrid"></div>
+  </div>
+</div>
+
+<!-- STANDINGS PAGE -->
+<div id="standings" class="page">
+  <div class="section">
+    <div class="section-title">Standings</div>
+    <div class="divider"></div>
+    <div style="margin-bottom:24px;">
+      <label class="form-label">Select Tournament</label>
+      <select class="form-input" style="max-width:340px;" onchange="loadStandings(this.value)">
+        <option value="1">World Open Championship 2025</option>
+        <option value="2">City Blitz Masters</option>
+        <option value="3">Junior Grand Prix</option>
+      </select>
+    </div>
+    <div class="round-selector" id="roundSelector"></div>
+    <div class="standings-wrap">
+      <div>
+        <div style="margin-bottom:16px;font-size:13px;color:var(--text-muted);">Round <span id="currentRound">5</span> Pairings</div>
+        <div class="pairings-list" id="pairingsList"></div>
+      </div>
+      <div>
+        <div class="sidebar-card">
+          <div class="sidebar-title">Prize Pool</div>
+          <div class="prize-grid" style="grid-template-columns:1fr;gap:8px;margin-bottom:0;">
+            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+              <span>🥇 1st Place</span><span style="font-family:'JetBrains Mono',monospace;color:var(--gold);">$5,000</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+              <span>🥈 2nd Place</span><span style="font-family:'JetBrains Mono',monospace;color:var(--silver);">$2,500</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+              <span>🥉 3rd Place</span><span style="font-family:'JetBrains Mono',monospace;color:#CD7F32;">$1,000</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:8px 0;">
+              <span>Best Upset</span><span style="font-family:'JetBrains Mono',monospace;color:var(--gold);">$500</span>
+            </div>
+          </div>
+        </div>
+        <div class="sidebar-card">
+          <div class="sidebar-title">Cross Table (Top 6)</div>
+          <table class="cross-table" id="crossTable"></table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LEADERBOARD PAGE -->
+<div id="leaderboard" class="page">
+  <div class="section">
+    <div class="section-title">Leaderboard</div>
+    <div class="divider"></div>
+    <div class="search-bar">
+      <input type="text" class="search-input" placeholder="Search player..." oninput="filterPlayers(this.value)">
+      <div class="lb-filters">
+        <button class="filter-btn active" onclick="setLBFilter('overall',this)">Overall</button>
+        <button class="filter-btn" onclick="setLBFilter('open',this)">Open</button>
+        <button class="filter-btn" onclick="setLBFilter('blitz',this)">Blitz</button>
+        <button class="filter-btn" onclick="setLBFilter('rapid',this)">Rapid</button>
+      </div>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="lb-table">
+        <thead>
+          <tr>
+            <th style="width:48px">#</th>
+            <th>Player</th>
+            <th>Rating</th>
+            <th>Score</th>
+            <th>W/D/L</th>
+            <th>Last 5</th>
+            <th>Trend</th>
+          </tr>
+        </thead>
+        <tbody id="leaderboardBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- PLAYERS PAGE -->
+<div id="players" class="page">
+  <div class="section">
+    <div class="section-title">Player Profiles</div>
+    <div class="divider"></div>
+    <div id="playerList"></div>
+    <div id="playerProfile" style="display:none;">
+      <button onclick="backToPlayers()" style="background:none;border:none;color:var(--gold);cursor:pointer;margin-bottom:24px;font-size:13px;">← Back to Players</button>
+      <div class="profile-header">
+        <div class="profile-avatar" id="profileAvatar"></div>
+        <div class="profile-info">
+          <h2 id="profileName"></h2>
+          <div class="title-badge" id="profileTitle"></div>
+          <div class="profile-stats">
+            <div class="p-stat"><label>ELO Rating</label><span id="profileRating"></span></div>
+            <div class="p-stat"><label>World Rank</label><span id="profileRank"></span></div>
+            <div class="p-stat"><label>Tournaments</label><span id="profileTournaments"></span></div>
+            <div class="p-stat"><label>Win Rate</label><span id="profileWinRate"></span></div>
+          </div>
+        </div>
+      </div>
+      <div class="rating-history">
+        <div style="font-weight:500;color:var(--ivory);">Rating History</div>
+        <canvas id="ratingChart" height="100"></canvas>
+      </div>
+      <div class="history-grid">
+        <div class="sidebar-card">
+          <div class="sidebar-title">Recent Tournaments</div>
+          <div id="recentTournaments"></div>
+        </div>
+        <div class="sidebar-card">
+          <div class="sidebar-title">Performance Stats</div>
+          <div id="performanceStats"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- REGISTER PAGE -->
+<div id="register" class="page">
+  <div class="section">
+    <div class="section-title">Tournament Registration</div>
+    <div class="divider"></div>
+    <div class="reg-grid">
+      <div>
+        <div class="form-group">
+          <label class="form-label">Select Tournament</label>
+          <select class="form-input" id="regTournament" onchange="updateFee()">
+            <option value="">— Choose an event —</option>
+            <option value="open" data-fee="150">World Open Championship 2025 — $150</option>
+            <option value="blitz" data-fee="75">City Blitz Masters — $75</option>
+            <option value="junior" data-fee="50">Junior Grand Prix (U18) — $50</option>
+            <option value="rapid" data-fee="100">National Rapid Open — $100</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">First Name</label>
+            <input type="text" class="form-input" placeholder="Magnus" id="regFirst">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Last Name</label>
+            <input type="text" class="form-input" placeholder="Carlsen" id="regLast">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <input type="email" class="form-input" placeholder="you@example.com" id="regEmail">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">FIDE ID (optional)</label>
+            <input type="text" class="form-input" placeholder="1503014" id="regFide">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Current ELO Rating</label>
+            <input type="number" class="form-input" placeholder="1500" id="regElo">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Country</label>
+            <select class="form-input" id="regCountry">
+              <option>India</option><option>Norway</option><option>USA</option>
+              <option>Russia</option><option>China</option><option>Armenia</option>
+              <option>Germany</option><option>Netherlands</option><option>Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Date of Birth</label>
+            <input type="date" class="form-input" id="regDob">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Chess Title</label>
+          <select class="form-input" id="regTitle">
+            <option>None</option>
+            <option>CM – Candidate Master</option>
+            <option>FM – FIDE Master</option>
+            <option>IM – International Master</option>
+            <option>GM – Grandmaster</option>
+            <option>WCM – Woman Candidate Master</option>
+            <option>WIM – Woman International Master</option>
+            <option>WGM – Woman Grandmaster</option>
+          </select>
+        </div>
+        <div class="form-check">
+          <input type="checkbox" id="agreeTerms">
+          <label for="agreeTerms">I agree to the tournament rules and code of conduct. I confirm all information provided is accurate.</label>
+        </div>
+        <div class="form-check">
+          <input type="checkbox" id="agreeRefund">
+          <label for="agreeRefund">I understand that registration fees are non-refundable after the tournament begins.</label>
+        </div>
+      </div>
+      <div>
+        <div class="fee-card">
+          <div class="fee-title">Registration Summary</div>
+          <div class="fee-line"><span>Entry Fee</span><span class="amount" id="feeBase">—</span></div>
+          <div class="fee-line"><span>Processing Fee (3%)</span><span class="amount" id="feeProcessing">—</span></div>
+          <div class="fee-line"><span>FIDE Rating Check</span><span class="amount">$5.00</span></div>
+          <div class="fee-total">
+            <span>Total Due</span>
+            <span class="total-amt" id="feeTotal">—</span>
+          </div>
+          <div style="margin:24px 0 12px;font-size:11px;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-muted);">Payment Method</div>
+          <div class="payment-methods">
+            <button class="pm-btn selected" onclick="selectPM(this)">💳 Card</button>
+            <button class="pm-btn" onclick="selectPM(this)">🏦 Bank</button>
+            <button class="pm-btn" onclick="selectPM(this)">📱 UPI</button>
+          </div>
+          <button class="submit-btn" onclick="submitRegistration()">Complete Registration →</button>
+          <div style="margin-top:16px;text-align:center;">
+            <div style="font-size:11px;color:var(--text-muted);">🔒 Secured by SSL encryption</div>
+          </div>
+        </div>
+        <div class="success-msg" id="successMsg">
+          <div class="check">♟</div>
+          <h3>You're Registered!</h3>
+          <p>Confirmation sent to your email. Check your inbox for tournament details, schedule, and venue information.</p>
+          <p style="margin-top:12px;font-family:'JetBrains Mono',monospace;color:var(--gold);font-size:18px;" id="regId"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LOGIN MODAL -->
+<div class="modal-overlay" id="loginModal" onclick="closeModalOutside(event,'loginModal')">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('loginModal')">✕</button>
+    <h3>Sign In</h3>
+    <div class="form-group">
+      <label class="form-label">Email or FIDE ID</label>
+      <input type="text" class="form-input" placeholder="you@example.com">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input type="password" class="form-input" placeholder="••••••••">
+    </div>
+    <button class="submit-btn" onclick="fakeLogin()">Sign In</button>
+    <div style="text-align:center;margin-top:16px;font-size:13px;color:var(--text-muted);">
+      No account? <a href="#" onclick="closeModal('loginModal');showPage('register')" style="color:var(--gold);">Register here</a>
+    </div>
+  </div>
+</div>
+
+<div class="notify" id="notify"></div>
+
+<script>
+// ── DATA ──
+const tournaments = [
+  { id:1, name:'World Open Championship 2025', type:'open', status:'live', desc:'The premier open chess championship. Swiss system, 9 rounds.', players:128, maxPlayers:128, rounds:9, currentRound:5, fee:150, prize:'$9,000', date:'Jun 10–18, 2025', format:'Swiss', time:'Classical' },
+  { id:2, name:'City Blitz Masters', type:'blitz', status:'open', desc:'Fast-paced blitz tournament. 3+2 time control across 11 rounds.', players:47, maxPlayers:64, rounds:11, currentRound:0, fee:75, prize:'$3,000', date:'Jul 5, 2025', format:'Swiss', time:'Blitz 3+2' },
+  { id:3, name:'Junior Grand Prix', type:'open', status:'upcoming', desc:'Exclusive tournament for players under 18 years of age.', players:12, maxPlayers:32, rounds:7, currentRound:0, fee:50, prize:'$1,500', date:'Jul 20–22, 2025', format:'Round Robin', time:'Rapid 15+10' },
+  { id:4, name:'National Rapid Open', type:'rapid', status:'open', desc:'Open rapid tournament rated by national federation.', players:31, maxPlayers:80, rounds:9, currentRound:0, fee:100, prize:'$4,000', date:'Aug 2–3, 2025', format:'Swiss', time:'Rapid 25+10' },
+  { id:5, name:'Spring Classic Invitational', type:'open', status:'closed', desc:'Closed invitational for top 12 players in the region.', players:12, maxPlayers:12, rounds:11, currentRound:11, fee:0, prize:'$6,000', date:'May 1–5, 2025', format:'Round Robin', time:'Classical' },
+];
+
+const players = [
+  { id:1, name:'Arjun Erigaisi', initials:'AE', title:'GM', country:'🇮🇳', rating:2722, rank:1, perf:2780, tournaments:18, wins:201, draws:88, losses:41, rating_history:[2580,2610,2640,2665,2690,2710,2722] },
+  { id:2, name:'Vidit Gujrathi', initials:'VG', title:'GM', country:'🇮🇳', rating:2695, rank:2, perf:2720, tournaments:22, wins:188,draws:102,losses:53,rating_history:[2550,2580,2610,2640,2665,2680,2695] },
+  { id:3, name:'Praggnanandhaa R', initials:'PR', title:'GM', country:'🇮🇳', rating:2748, rank:3, perf:2790, tournaments:20, wins:210,draws:76,losses:44,rating_history:[2620,2650,2680,2710,2730,2740,2748] },
+  { id:4, name:'Anish Giri', initials:'AG', title:'GM', country:'🇳🇱', rating:2762, rank:4, perf:2800, tournaments:25, wins:198,draws:145,losses:42,rating_history:[2700,2715,2730,2745,2755,2760,2762] },
+  { id:5, name:'Nihal Sarin', initials:'NS', title:'GM', country:'🇮🇳', rating:2690, rank:5, perf:2715, tournaments:16, wins:175,draws:90,losses:48,rating_history:[2540,2570,2600,2635,2660,2678,2690] },
+  { id:6, name:'Wesley So', initials:'WS', title:'GM', country:'🇺🇸', rating:2770, rank:6, perf:2810, tournaments:30, wins:240,draws:130,losses:45,rating_history:[2750,2755,2760,2763,2767,2770,2770] },
+  { id:7, name:'Alireza Firouzja', initials:'AF', title:'GM', country:'🇫🇷', rating:2793, rank:7, perf:2840, tournaments:28, wins:255,draws:118,losses:50,rating_history:[2720,2740,2758,2772,2783,2790,2793] },
+  { id:8, name:'Dommaraju Gukesh', initials:'DG', title:'GM', country:'🇮🇳', rating:2810, rank:8, perf:2860, tournaments:24, wins:262,draws:102,losses:48,rating_history:[2680,2710,2740,2768,2785,2800,2810] },
+];
+
+const results = ['w','w','d','l','w'];
+const getRand = (a,b) => Math.floor(Math.random()*(b-a+1))+a;
+
+// ── BUILD HERO BOARD ──
+(function(){
+  const board = document.getElementById('heroBoard');
+  for(let r=0;r<8;r++) for(let c=0;c<8;c++){
+    const sq = document.createElement('div');
+    sq.className = 'board-sq ' + ((r+c)%2===0?'light':'dark');
+    board.appendChild(sq);
+  }
+})();
+
+// ── COUNTERS ──
+function animateCounter(el, end, prefix='', suffix=''){
+  let start=0, step = end/60;
+  const t = setInterval(()=>{
+    start = Math.min(start+step, end);
+    el.textContent = prefix + (Number.isInteger(end)?Math.round(start):start.toFixed(0)) + suffix;
+    if(start>=end) clearInterval(t);
+  },16);
+}
+
+// ── PAGES ──
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  const map={'home':'home','tournaments':'tournaments','standings':'standings','leaderboard':'leaderboard','players':'players','register':'register'};
+  document.querySelectorAll('.nav-btn').forEach(b=>{
+    if(b.textContent.toLowerCase().includes(id.toLowerCase().replace('register','reg'))) b.classList.add('active');
+  });
+  if(id==='home') startCounters();
+  if(id==='tournaments') renderTournaments('all');
+  if(id==='leaderboard') renderLeaderboard(players);
+  if(id==='standings') { renderRounds(); renderPairings(5); renderCrossTable(); }
+  if(id==='players') { renderPlayerList(); }
+  window.scrollTo(0,0);
+}
+
+function startCounters(){
+  animateCounter(document.getElementById('counter1'),1248);
+  animateCounter(document.getElementById('counter2'),94);
+  document.getElementById('counter3').parentElement.querySelector('.stat-num').textContent='$0';
+  setTimeout(()=>{ let v=0,t=setInterval(()=>{v=Math.min(v+1200,72000);document.getElementById('counter3').textContent='$'+v.toLocaleString();if(v>=72000)clearInterval(t);},16); },200);
+  animateCounter(document.getElementById('counter4'),38);
+}
+
+// ── TOURNAMENTS ──
+let currentFilter = 'all';
+function filterTournaments(f, btn){
+  currentFilter=f;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  renderTournaments(f);
+}
+
+function renderTournaments(filter){
+  const grid = document.getElementById('tournamentGrid');
+  const list = filter==='all' ? tournaments : tournaments.filter(t=>t.status===filter);
+  grid.innerHTML = list.map(t=>{
+    const pct = Math.round(t.players/t.maxPlayers*100);
+    const badgeClass = {live:'badge-live',open:'badge-open',upcoming:'badge-upcoming',closed:'badge-closed'}[t.status];
+    const badgeText = {live:'🔴 Live',open:'Open',upcoming:'Upcoming',closed:'Completed'}[t.status];
+    return `<div class="t-card" onclick="openTournament(${t.id})">
+      <div class="t-badge ${badgeClass}">${badgeText}</div>
+      <h3>${t.name}</h3>
+      <p>${t.desc}</p>
+      <div class="t-meta">
+        <div class="t-meta-item"><label>Entry Fee</label><span class="gold">$${t.fee}</span></div>
+        <div class="t-meta-item"><label>Prize Pool</label><span class="gold">${t.prize}</span></div>
+        <div class="t-meta-item"><label>Format</label><span>${t.format}</span></div>
+        <div class="t-meta-item"><label>Time Control</label><span>${t.time}</span></div>
+        <div class="t-meta-item"><label>Date</label><span>${t.date}</span></div>
+        <div class="t-meta-item"><label>Rounds</label><span>${t.rounds}</span></div>
+      </div>
+      <div class="t-card-footer">
+        <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+        <span>${t.players}/${t.maxPlayers} players</span>
+      </div>
+    </div>`;
+  }).join('');
+  if(!list.length) grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><div class="icon">♟</div><p>No tournaments found</p></div>`;
+}
+
+function openTournament(id){
+  showPage('standings');
+}
+
+// ── STANDINGS ──
+function renderRounds(){
+  const sel = document.getElementById('roundSelector');
+  sel.innerHTML = '';
+  for(let i=1;i<=9;i++){
+    const btn = document.createElement('button');
+    btn.className = 'round-btn' + (i===5?' active':'');
+    btn.textContent = i;
+    btn.onclick = ()=>{ document.querySelectorAll('.round-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); renderPairings(i); document.getElementById('currentRound').textContent=i; };
+    sel.appendChild(btn);
+  }
+}
+
+const pairingNames = [
+  ['D. Gukesh','A. Firouzja'],['A. Giri','W. So'],['A. Erigaisi','N. Sarin'],
+  ['Praggnanandhaa','V. Gujrathi'],['A. Naiditsch','S. Mamedyarov'],['V. Kramnik','L. Aronian'],
+  ['T. Radjabov','P. Harikrishna'],['B. Ding Liren','H. Nakamura'],
+];
+const pairingResults = [['1-0','0-1','½-½','1-0','0-1','½-½','1-0','½-½'],['1-0','½-½','0-1','½-½','1-0','0-1','½-½','1-0'],['½-½','1-0','0-1','1-0','½-½','0-1','1-0','0-1'],['pending','pending','pending','pending','pending','pending','pending','pending'],['pending','pending','pending','pending','pending','pending','pending','pending']];
+
+function renderPairings(round){
+  const list = document.getElementById('pairingsList');
+  list.innerHTML = pairingNames.map((p,i)=>{
+    const res = pairingResults[Math.min(round-1,4)][i];
+    const isPending = res==='pending';
+    return `<div class="pairing-card">
+      <div class="pairing-board">Bd ${i+1}</div>
+      <div class="pairing-players">
+        <div class="p-name left">${p[0]}</div>
+        <div class="p-vs">♔</div>
+        <div class="p-name right">${p[1]}</div>
+      </div>
+      <div class="p-result" style="${isPending?'color:var(--text-muted);font-size:11px;':''}">${isPending?'Pending':res}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderCrossTable(){
+  const names=['Gukesh','Firouzja','Giri','So','Arjun','Praggu'];
+  const grid=[
+    ['-','½','1','1','½','1'],
+    ['½','-','½','1','1','½'],
+    ['0','½','-','½','1','1'],
+    ['0','0','½','-','1','1'],
+    ['½','0','0','0','-','1'],
+    ['0','½','0','0','0','-'],
+  ];
+  const t = document.getElementById('crossTable');
+  t.innerHTML = `<tr><th></th>${names.map(n=>`<th>${n.substring(0,5)}</th>`).join('')}<th>Score</th></tr>`
+    + grid.map((row,i)=>{
+      const score = row.filter(v=>v!=='-').reduce((s,v)=>s+(v==='1'?1:v==='½'?0.5:0),0);
+      return `<tr><th>${names[i]}</th>${row.map((v,j)=>{
+        if(v==='-') return `<td class="self">■</td>`;
+        const cls = v==='1'?'win':v==='0'?'loss':'draw';
+        return `<td class="${cls}">${v}</td>`;
+      }).join('')}<td style="color:var(--gold);font-weight:600;">${score}</td></tr>`;
+    }).join('');
+}
+
+// ── LEADERBOARD ──
+function renderLeaderboard(list){
+  const results_sets = [
+    ['w','w','d','l','w'],['w','d','w','w','d'],['d','w','l','w','w'],
+    ['l','w','w','d','w'],['w','w','w','d','l'],['d','d','w','w','w'],
+    ['w','w','d','w','l'],['w','w','w','w','d']
+  ];
+  const trends = ['+12','+8','+22','+5','+18','+3','+28','+35'];
+  const scores = ['6.5','6.0','5.5','5.5','5.0','5.0','4.5','4.0'];
+  const body = document.getElementById('leaderboardBody');
+  body.innerHTML = list.map((p,i)=>{
+    const rs = results_sets[i] || results;
+    const dots = rs.map(r=>`<div class="rd rd-${r}"></div>`).join('');
+    const rankClass = i===0?'rank-1':i===1?'rank-2':i===2?'rank-3':'';
+    const medal = i===0?'🥇':i===1?'🥈':i===2?'🥉':'';
+    const total = p.wins+p.draws+p.losses;
+    const wr = Math.round(p.wins/total*100);
+    return `<tr onclick="viewPlayer(${p.id})">
+      <td class="rank ${rankClass}">${medal||'#'+(i+1)}</td>
+      <td><div class="player-cell"><div class="avatar">${p.initials}</div>
+        <div><div class="player-name">${p.name} ${p.country}</div>
+        <div class="player-title">${p.title}</div></div></div></td>
+      <td class="rating-cell">${p.rating}</td>
+      <td class="score-cell">${scores[i]}</td>
+      <td style="font-size:12px;font-family:'JetBrains Mono',monospace;">${p.wins}/${p.draws}/${p.losses}</td>
+      <td><div class="result-dots">${dots}</div></td>
+      <td><span class="pos-change pos-up">${trends[i]}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function filterPlayers(q){
+  const filtered = players.filter(p=>p.name.toLowerCase().includes(q.toLowerCase()));
+  renderLeaderboard(filtered);
+}
+
+function setLBFilter(f, btn){
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderLeaderboard(players);
+}
+
+// ── PLAYER LIST / PROFILE ──
+function renderPlayerList(){
+  document.getElementById('playerList').style.display='block';
+  document.getElementById('playerProfile').style.display='none';
+  const list = document.getElementById('playerList');
+  list.innerHTML = `<div style="overflow-x:auto;"><table class="lb-table"><thead><tr>
+    <th>#</th><th>Player</th><th>Rating</th><th>Title</th><th>Country</th><th>W/D/L</th><th></th>
+  </tr></thead><tbody>
+    ${players.map((p,i)=>`<tr>
+      <td class="rank ${i<3?'rank-'+(i+1):''}">${['🥇','🥈','🥉'][i]||'#'+(i+1)}</td>
+      <td><div class="player-cell"><div class="avatar">${p.initials}</div><div class="player-name">${p.name}</div></div></td>
+      <td class="rating-cell">${p.rating}</td>
+      <td><span style="color:var(--gold);font-size:12px;">${p.title}</span></td>
+      <td>${p.country}</td>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:12px;">${p.wins}/${p.draws}/${p.losses}</td>
+      <td><button class="btn-outline" onclick="viewPlayer(${p.id})" style="padding:4px 14px;font-size:12px;">View</button></td>
+    </tr>`).join('')}
+  </tbody></table></div>`;
+}
+
+function viewPlayer(id){
+  const p = players.find(x=>x.id===id);
+  if(!p) return;
+  document.getElementById('playerList').style.display='none';
+  document.getElementById('playerProfile').style.display='block';
+  document.getElementById('profileAvatar').textContent=p.initials;
+  document.getElementById('profileName').textContent=p.name+' '+p.country;
+  document.getElementById('profileTitle').textContent=p.title+' — '+p.title;
+  document.getElementById('profileRating').textContent=p.rating;
+  document.getElementById('profileRank').textContent='#'+p.rank;
+  document.getElementById('profileTournaments').textContent=p.tournaments;
+  const wr=Math.round(p.wins/(p.wins+p.draws+p.losses)*100);
+  document.getElementById('profileWinRate').textContent=wr+'%';
+  drawRatingChart(p.rating_history);
+  document.getElementById('recentTournaments').innerHTML=[
+    ['World Open 2025','5.5/9','2nd','Classical'],
+    ['City Blitz Masters','8/11','1st','Blitz'],
+    ['National Rapid','6.5/9','3rd','Rapid'],
+  ].map(([name,score,pos,type])=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;">
+    <div>${name}<br><span style="font-size:11px;color:var(--text-muted);">${type}</span></div>
+    <div style="text-align:right;"><span style="color:var(--gold);font-family:'JetBrains Mono',monospace;">${score}</span><br>
+    <span style="font-size:11px;color:var(--text-muted);">${pos}</span></div>
+  </div>`).join('');
+  document.getElementById('performanceStats').innerHTML=[
+    ['Games Played',p.wins+p.draws+p.losses],
+    ['Wins',p.wins],['Draws',p.draws],['Losses',p.losses],
+    ['Performance Rating',p.perf],['Win Rate',wr+'%'],
+  ].map(([k,v])=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;">
+    <span style="color:var(--text-muted);">${k}</span>
+    <span style="font-family:'JetBrains Mono',monospace;color:var(--gold);">${v}</span>
+  </div>`).join('');
+  showPage('players');
+}
+
+function backToPlayers(){
+  renderPlayerList();
+}
+
+function drawRatingChart(history){
+  const canvas = document.getElementById('ratingChart');
+  const ctx = canvas.getContext('2d');
+  canvas.width = canvas.parentElement.offsetWidth || 600;
+  canvas.height = 120;
+  const W=canvas.width, H=canvas.height, pad=20;
+  const min=Math.min(...history)-30, max=Math.max(...history)+30;
+  const x=i=>(pad + i*(W-pad*2)/(history.length-1));
+  const y=v=>(H-pad-(v-min)/(max-min)*(H-pad*2));
+  ctx.clearRect(0,0,W,H);
+  // Grid lines
+  ctx.strokeStyle='rgba(255,255,255,0.04)'; ctx.lineWidth=1;
+  for(let i=0;i<4;i++){ const yy=pad+i*(H-pad*2)/3; ctx.beginPath(); ctx.moveTo(pad,yy); ctx.lineTo(W-pad,yy); ctx.stroke(); }
+  // Fill
+  const grad=ctx.createLinearGradient(0,0,0,H);
+  grad.addColorStop(0,'rgba(201,168,76,0.2)'); grad.addColorStop(1,'rgba(201,168,76,0)');
+  ctx.beginPath(); ctx.moveTo(x(0),y(history[0]));
+  history.forEach((v,i)=>ctx.lineTo(x(i),y(v)));
+  ctx.lineTo(x(history.length-1),H); ctx.lineTo(x(0),H); ctx.closePath();
+  ctx.fillStyle=grad; ctx.fill();
+  // Line
+  ctx.beginPath(); ctx.strokeStyle='#C9A84C'; ctx.lineWidth=2;
+  history.forEach((v,i)=>i===0?ctx.moveTo(x(i),y(v)):ctx.lineTo(x(i),y(v)));
+  ctx.stroke();
+  // Dots
+  history.forEach((v,i)=>{ ctx.beginPath(); ctx.arc(x(i),y(v),4,0,Math.PI*2); ctx.fillStyle='#C9A84C'; ctx.fill(); ctx.strokeStyle=canvas.style.background||'#111318'; ctx.lineWidth=2; ctx.stroke(); });
+  // Labels
+  ctx.fillStyle='rgba(107,114,128,0.8)'; ctx.font='10px JetBrains Mono'; ctx.textAlign='center';
+  history.forEach((v,i)=>ctx.fillText(v,x(i),H-2));
+}
+
+// ── REGISTRATION ──
+function updateFee(){
+  const sel = document.getElementById('regTournament');
+  const opt = sel.options[sel.selectedIndex];
+  const fee = parseFloat(opt.dataset.fee)||0;
+  const processing = +(fee*0.03).toFixed(2);
+  const fide = 5;
+  const total = (fee+processing+fide).toFixed(2);
+  document.getElementById('feeBase').textContent = fee ? `$${fee.toFixed(2)}` : '—';
+  document.getElementById('feeProcessing').textContent = fee ? `$${processing}` : '—';
+  document.getElementById('feeTotal').textContent = fee ? `$${total}` : '—';
+}
+
+function selectPM(btn){
+  document.querySelectorAll('.pm-btn').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+}
+
+function submitRegistration(){
+  const first=document.getElementById('regFirst').value.trim();
+  const last=document.getElementById('regLast').value.trim();
+  const email=document.getElementById('regEmail').value.trim();
+  const tournament=document.getElementById('regTournament').value;
+  const agree=document.getElementById('agreeTerms').checked;
+  const agreeR=document.getElementById('agreeRefund').checked;
+  if(!first||!last||!email||!tournament){ showNotify('Please fill in all required fields.'); return; }
+  if(!agree||!agreeR){ showNotify('Please accept both agreements.'); return; }
+  const id='REG-'+Math.random().toString(36).substr(2,8).toUpperCase();
+  document.getElementById('regId').textContent=id;
+  document.getElementById('successMsg').classList.add('show');
+  showNotify('Registration successful! 🎉');
+}
+
+// ── MODAL ──
+function showModal(id){ document.getElementById(id).classList.add('show'); }
+function closeModal(id){ document.getElementById(id).classList.remove('show'); }
+function closeModalOutside(e,id){ if(e.target.id===id) closeModal(id); }
+function fakeLogin(){ closeModal('loginModal'); showNotify('Welcome back, Magnus! ♟'); }
+
+// ── NOTIFY ──
+function showNotify(msg){
+  const n=document.getElementById('notify');
+  n.textContent=msg; n.classList.add('show');
+  setTimeout(()=>n.classList.remove('show'),3000);
+}
+
+// ── INIT ──
+window.onload = ()=>{
+  // Render hero board squares
+  startCounters();
+};
+</script>
+</body>
+</html>

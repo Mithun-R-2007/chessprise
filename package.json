@@ -1,0 +1,19 @@
+{
+  "name": "chess-web",
+  "version": "1.0.0",
+  "description": "Chess Web",
+  "keywords": [
+    "None"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "Chess"
+  },
+  "license": "MIT",
+  "author": "Mithun Nishanth",
+  "type": "gitgnore",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  }
+}
